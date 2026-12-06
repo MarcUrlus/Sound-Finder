@@ -33,7 +33,7 @@ $SafePath = $RepoRoot.Replace('\', '/')
 
 function Invoke-Git {
     param([string[]]$Arguments)
-    & git -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false @Arguments
+    & git -C $SafePath -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "git command failed: git $($Arguments -join ' ')"
     }
@@ -61,12 +61,15 @@ $DocFiles = @(
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 foreach ($File in $DocFiles) {
-    $Text = [System.IO.File]::ReadAllText($File)
-    $Text = $Text.Replace('VOTRE_PSEUDO', $GitHubUser)
+    $Original = [System.IO.File]::ReadAllText($File)
+    $Updated = $Original.Replace('VOTRE_PSEUDO', $GitHubUser)
     if ($CoffeeUser) {
-        $Text = $Text.Replace('VOTRE_COFFEE', $CoffeeUser)
+        $Updated = $Updated.Replace('VOTRE_COFFEE', $CoffeeUser)
     }
-    [System.IO.File]::WriteAllText($File, $Text, $Utf8NoBom)
+    # Only write when a placeholder was really present (the docs are already filled in).
+    if ($Updated -ne $Original) {
+        [System.IO.File]::WriteAllText($File, $Updated, $Utf8NoBom)
+    }
 }
 
 if (-not $CoffeeUser) {
@@ -78,7 +81,7 @@ if ((Select-String -Path (Join-Path $RepoRoot '.github/FUNDING.yml') -Pattern 'V
 
 # --- 3. Commit and push --------------------------------------------------------
 Invoke-Git @('add', '-A')
-$Pending = & git -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false status --porcelain
+$Pending = & git -C $SafePath -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false status --porcelain
 if ($Pending) {
     Invoke-Git @('-c', "user.name=$AuthorName", '-c', "user.email=$AuthorEmail", 'commit', '-m', 'Prepare public GitHub release v0.10.1')
 }
@@ -93,7 +96,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $RemoteUrl = "https://github.com/$FullName.git"
-& git -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false remote get-url origin 2>$null | Out-Null
+& git -C $SafePath -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false remote get-url origin 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
     Invoke-Git @('remote', 'add', 'origin', $RemoteUrl)
 } else {
