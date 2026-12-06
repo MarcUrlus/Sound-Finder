@@ -26,7 +26,9 @@ param(
     [string]$ReleaseZip = 'SoundFinder_V0.10.1_Windows64.zip'
 )
 
-$ErrorActionPreference = 'Stop'
+# Native commands write to stderr for normal messages; keep PowerShell from
+# turning that into terminating errors. Failures are checked via $LASTEXITCODE.
+$ErrorActionPreference = 'Continue'
 
 $RepoRoot = (Resolve-Path (Split-Path -Parent $PSScriptRoot)).Path
 $SafePath = $RepoRoot.Replace('\', '/')
@@ -96,8 +98,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $RemoteUrl = "https://github.com/$FullName.git"
-& git -C $SafePath -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false remote get-url origin 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) {
+$Remotes = & git -C $SafePath -c "safe.directory=$SafePath" -c core.logAllRefUpdates=false remote
+if ($Remotes -notcontains 'origin') {
     Invoke-Git @('remote', 'add', 'origin', $RemoteUrl)
 } else {
     Invoke-Git @('remote', 'set-url', 'origin', $RemoteUrl)
