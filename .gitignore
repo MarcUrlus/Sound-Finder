@@ -1,0 +1,17 @@
+# Rust build outputs
+/target
+/target_build
+*.pdb
+*.d
+
+# Local backups and scratch copies (not part of the source project)
+/BKP*.rs
+/mainRef.rs
+
+# Old build/release folders and packaged binaries
+/SoundFinder v0.9.0 release/
+*.zip
+
+# OS clutter
+Thumbs.db
+.DS_Store
